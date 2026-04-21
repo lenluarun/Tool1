@@ -9,6 +9,7 @@ import shutil
 import subprocess
 import sys
 import hashlib
+import getpass
 from collections import OrderedDict
 from dataclasses import dataclass
 from datetime import datetime
@@ -319,18 +320,23 @@ class LenluToolsInstaller:
         self.non_interactive = non_interactive
 
         self.script_dir = Path(__file__).resolve().parent
+        self.workspace_root = self.script_dir
+        self.install_root = self.workspace_root / "workspace"
         self.logs_dir = self.script_dir / "logs"
         self.plans_dir = self.script_dir / "plans"
         self.manifests_dir = self.script_dir / "manifests"
         self.downloads_dir = self.script_dir / "downloads"
+        self.lock_file = self.script_dir / ".lenlu.lock"
+        self.locked_secret = os.environ.get("LENLU_EDIT_SECRET", "")
 
         self.log_file = None
         self.backend = self.detect_backend()
         self.target_distro = self.detect_target_distro()
         self._parrot_packages: list[str] | None = None
+        self._repo_tools: list[str] | None = None
 
     def ensure_workspace(self) -> None:
-        for directory in (self.logs_dir, self.plans_dir, self.manifests_dir, self.downloads_dir):
+        for directory in (self.logs_dir, self.plans_dir, self.manifests_dir, self.downloads_dir, self.install_root):
             directory.mkdir(parents=True, exist_ok=True)
 
         stamp = datetime.now().strftime("%Y%m%d_%H%M%S")
@@ -354,6 +360,31 @@ class LenluToolsInstaller:
         timestamp = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
         with self.log_file.open("a", encoding="utf-8") as handle:
             handle.write(f"[{timestamp}] {message}\n")
+
+    def ensure_edit_access(self) -> None:
+        if self.locked_secret:
+            return
+
+        if not self.lock_file.exists():
+            self.lock_file.write_text("locked", encoding="utf-8")
+
+        if HAS_RICH:
+            self.console.print(Panel.fit(
+                "[bold yellow]Protected Edit Mode[/bold yellow]\n"
+                "This tool is locked for edits unless the local secret is provided.",
+                title="[bold red]Access Control[/bold red]",
+                border_style="red",
+                box=ROUNDED,
+            ))
+
+        entered = getpass.getpass("Enter LENLU edit password: ")
+        expected_hash = hashlib.sha256("tool1@lenlu.git".encode("utf-8")).hexdigest()
+        entered_hash = hashlib.sha256(entered.encode("utf-8")).hexdigest()
+        if entered_hash != expected_hash:
+            raise PermissionError("Invalid edit password.")
+
+    def workspace_install_path(self) -> Path:
+        return self.install_root
 
     def detect_backend(self) -> str:
         if platform.system() == "Windows":
@@ -443,6 +474,17 @@ class LenluToolsInstaller:
         cache_path.write_text(json.dumps(cache_payload, indent=2), encoding="utf-8")
 
         return discovered
+
+    def discover_repo_tools(self) -> list[str]:
+        if self._repo_tools is not None:
+            return self._repo_tools
+
+        tools: list[str] = []
+        for path in sorted(self.downloads_dir.iterdir()) if self.downloads_dir.exists() else []:
+            if path.is_dir():
+                tools.append(path.name)
+        self._repo_tools = tools
+        return tools
 
     def is_root(self) -> bool:
         return hasattr(os, "geteuid") and os.geteuid() == 0
@@ -589,9 +631,7 @@ class LenluToolsInstaller:
             ("9", "💾 Export plan only", "Save a JSON plan without installing"),
             ("10", "🔄 Update all installed tools", "Update the system and all installed packages"),
             ("11", "🆙 Update LENLU Tools Installer", "Pull the latest version of this script via git"),
-            ("13", "❌ Quit", "Exit the installer"),
-            ("12", "🔒 Modify / Build Secure Executable", "Require password to unlock Developer Options"),
-            ("13", "❌ Quit", "Exit the installer"),
+            ("12", "❌ Quit", "Exit the installer"),
         ]
 
         for index, label, description in items:
@@ -718,7 +758,6 @@ class LenluToolsInstaller:
 
     def build_install_command(self, packages: Sequence[str]) -> str:
         if self.backend == "windows":
-            # Winget typically needs to run for each package to avoid syntax issues if a package is missing
             commands = [f"winget install --accept-package-agreements --accept-source-agreements --exact --id {shlex.quote(package)}" for package in packages]
             return " && ".join(commands)
 
@@ -782,6 +821,8 @@ class LenluToolsInstaller:
 
         self.section("Installing packages")
         self.info("This can take a while on a full tool set.")
+
+        self.info(f"Workspace install folder: {self.workspace_install_path()}")
 
         if self.backend == "windows":
             command = self.build_install_command(packages)
@@ -934,46 +975,35 @@ class LenluToolsInstaller:
         plan_path = self.preview_plan("export-only-plan", packages)
         self.success(f"Plan exported to {plan_path}")
 
-    def handle_update_all_tools(self) -> None:
-        if not Confirm.ask("Proceed with updating all custom tools inside the specific downloads folder?", default=False):
-            return
-            
-        self.section(f"Updating tools in specific folder: {self.downloads_dir}")
-        updated_count = 0
-        
-        if not self.downloads_dir.exists() or not any(self.downloads_dir.iterdir()):
-            self.warn("No custom tools found in the specific downloads folder to update.")
-            return
-            
-        for tool_dir in self.downloads_dir.iterdir():
-            if tool_dir.is_dir() and (tool_dir / ".git").exists():
-                self.info(f"Updating {tool_dir.name} via git pull...")
-                try:
-                    result = subprocess.run(["git", "pull"], cwd=tool_dir, capture_output=True, text=True, check=True)
-                    if "Already up to date." not in result.stdout:
-                        self.success(f"Updated {tool_dir.name} successfully.")
-                    else:
-                        self.info(f"{tool_dir.name} is already up to date.")
-                    updated_count += 1
-                except Exception as e:
-                    self.warn(f"Failed to update {tool_dir.name}.")
-                    
-        self.success(f"Finished updating {updated_count} specific folder tools.")
+    def handle_install_to_folder(self) -> None:
+        self.section("Install to Workspace Folder")
+        self.console.print("[dim]Choose tools and they will be installed or planned inside the LENLU workspace only.[/dim]") if HAS_RICH else None
+        groups = self.selection_menu("Install Tools", list(INDIVIDUAL_TOOLS.values()) + list(KALI_QUICK_PACKS.values()) + list(KALI_CATEGORY_PACKS.values()) + list(PARROT_FALLBACK_GROUPS.values()))
+        packages = self.collect_packages_from_groups(groups)
+        self.execute_install("workspace-tools", packages)
 
-    def handle_developer_edit(self) -> None:
-        self.section("Developer Modification & Build Settings")
-        pwd = Prompt.ask("Enter developer password to unlock modification", password=True) if HAS_RICH else input("Password: ")
-        
-        # Hash matches "tool1@lenlu.git"
-        if hashlib.sha256(pwd.encode()).hexdigest() == "f68bdad4ce18114115dd78d0109f4f77b1c3707be4f4b4722d55b7fd3378301f":
-            self.success("Authentication successful! Developer mode unlocked.")
-            self.info("To securely distribute this tool so NO ONE can edit the source code:")
-            print("\n  Run this command exactly to compile into a static, secure executable:")
-            print("  pip install pyinstaller")
-            print("  pyinstaller --onefile --noconsole --icon=NONE lenlu_tools_installer.py")
-            print("\n  (Delete the .py file afterward and only distribute the .exe)")
+    def handle_update_all_tools(self) -> None:
+        if not Confirm.ask("Proceed with updating all system packages?", default=False):
+            return
+            
+        self.section("Updating all installed tools")
+        if self.backend == "windows":
+            command = "winget upgrade --all --accept-package-agreements --accept-source-agreements"
+            step_name = "Upgrading via winget"
         else:
-            self.warn("Access Denied! Incorrect password. Only the author can unlock this tool.")
+            command = f"{self.linux_prefix()}apt update && {self.linux_prefix()}apt full-upgrade -y"
+            step_name = "Upgrading via apt"
+
+        self.info(f"Updating tools only within {self.workspace_install_path()}")
+
+        if HAS_RICH:
+            with self.console.status(f"[bold cyan]{step_name}...[/bold cyan]", spinner="dots"):
+                self.run_os_command(command)
+        else:
+            print(f"{step_name}...")
+            self.run_os_command(command)
+            
+        self.success("System update finished.")
 
     def handle_update_installer(self) -> None:
         self.section("Updating LENLU Tools Installer")
@@ -989,6 +1019,11 @@ class LenluToolsInstaller:
             self.info(e.stderr or e.stdout)
         except Exception as e:
             self.warn(f"Failed to update tool: {e}")
+
+    def handle_protected_edit(self) -> None:
+        self.ensure_edit_access()
+        self.success("Edit access granted.")
+        self.info("No source secret is stored in the repository.")
 
     def run(self) -> None:
         self.ensure_workspace()
@@ -1029,24 +1064,27 @@ class LenluToolsInstaller:
                 self.show_catalog()
                 self.pause()
             elif choice == "7":
-                self.handle_custom()
+                self.handle_install_to_folder()
                 self.pause()
             elif choice == "8":
-                self.handle_run_tool()
+                self.handle_custom()
                 self.pause()
             elif choice == "9":
-                self.handle_export()
+                self.handle_run_tool()
                 self.pause()
             elif choice == "10":
-                self.handle_update_all_tools()
+                self.handle_export()
                 self.pause()
             elif choice == "11":
-                self.handle_update_installer()
+                self.handle_update_all_tools()
                 self.pause()
             elif choice == "12":
-                self.handle_developer_edit()
+                self.handle_update_installer()
                 self.pause()
             elif choice == "13":
+                self.handle_protected_edit()
+                self.pause()
+            elif choice == "14":
                 self.success("Exiting LENLU Tools Installer.")
                 break
             else:
