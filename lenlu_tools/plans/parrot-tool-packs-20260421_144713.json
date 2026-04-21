@@ -1,0 +1,11 @@
+{
+  "name": "parrot-tool-packs",
+  "created_at": "2026-04-21T14:47:13.729785",
+  "backend": "wsl",
+  "target_distro": "C\u0000l\u0000a\u0000s\u0000s\u0000 \u0000n\u0000o\u0000t\u0000 \u0000r\u0000e\u0000g\u0000i\u0000s\u0000t\u0000e\u0000r\u0000e\u0000d\u0000 \u0000",
+  "package_count": 1,
+  "packages": [
+    "parrot-tools-top10"
+  ],
+  "command": "sudo apt update && sudo apt full-upgrade -y && sudo apt install -y parrot-tools-top10"
+}

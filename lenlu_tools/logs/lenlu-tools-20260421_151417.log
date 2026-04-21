@@ -1,0 +1,7 @@
+[2026-04-21 15:15:12] Saved plan C:\Users\arune\OneDrive\Documents\github_f\tool1\lenlu_tools\plans\individual-tools-20260421_151512.json
+[2026-04-21 15:15:14] This can take a while on a full tool set.
+[2026-04-21 15:15:16] Installation finished.
+[2026-04-21 15:15:36] Failed to update tool via git. Make sure git is installed and this is a git repository.
+[2026-04-21 15:15:36] remote: Repository not found.
+fatal: repository 'https://github.com/lenlu/lenlu-LLM.git/' not found
+

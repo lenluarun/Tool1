@@ -1,0 +1,11 @@
+{
+  "name": "kali-quick-packs",
+  "created_at": "2026-04-21T15:07:18.241889",
+  "backend": "windows",
+  "target_distro": "",
+  "package_count": 1,
+  "packages": [
+    "kali-tools-top10"
+  ],
+  "command": "winget install --accept-package-agreements --accept-source-agreements --exact --id kali-tools-top10"
+}

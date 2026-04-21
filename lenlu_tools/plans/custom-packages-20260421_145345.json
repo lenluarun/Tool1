@@ -1,0 +1,11 @@
+{
+  "name": "custom-packages",
+  "created_at": "2026-04-21T14:53:45.759960",
+  "backend": "wsl",
+  "target_distro": "",
+  "package_count": 1,
+  "packages": [
+    "1"
+  ],
+  "command": "sudo apt update && sudo apt full-upgrade -y && sudo apt install -y 1"
+}

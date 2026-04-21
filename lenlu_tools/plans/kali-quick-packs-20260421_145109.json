@@ -1,0 +1,14 @@
+{
+  "name": "kali-quick-packs",
+  "created_at": "2026-04-21T14:51:09.252801",
+  "backend": "wsl",
+  "target_distro": "",
+  "package_count": 4,
+  "packages": [
+    "kali-linux-default",
+    "kali-linux-everything",
+    "kali-linux-large",
+    "kali-tools-top10"
+  ],
+  "command": "sudo apt update && sudo apt full-upgrade -y && sudo apt install -y kali-linux-default kali-linux-everything kali-linux-large kali-tools-top10"
+}

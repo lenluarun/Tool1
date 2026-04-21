@@ -1,0 +1,29 @@
+{
+  "name": "individual-tools",
+  "created_at": "2026-04-21T15:09:59.552873",
+  "backend": "windows",
+  "target_distro": "",
+  "package_count": 19,
+  "packages": [
+    "aircrack-ng",
+    "bloodhound",
+    "burpsuite",
+    "crackmapexec",
+    "dirb",
+    "ffuf",
+    "gobuster",
+    "hashcat",
+    "hydra",
+    "john",
+    "metasploit-framework",
+    "netcat-traditional",
+    "nikto",
+    "nmap",
+    "proxychains4",
+    "responder",
+    "sqlmap",
+    "wireshark",
+    "wpscan"
+  ],
+  "command": "winget install --accept-package-agreements --accept-source-agreements --exact --id aircrack-ng && winget install --accept-package-agreements --accept-source-agreements --exact --id bloodhound && winget install --accept-package-agreements --accept-source-agreements --exact --id burpsuite && winget install --accept-package-agreements --accept-source-agreements --exact --id crackmapexec && winget install --accept-package-agreements --accept-source-agreements --exact --id dirb && winget install --accept-package-agreements --accept-source-agreements --exact --id ffuf && winget install --accept-package-agreements --accept-source-agreements --exact --id gobuster && winget install --accept-package-agreements --accept-source-agreements --exact --id hashcat && winget install --accept-package-agreements --accept-source-agreements --exact --id hydra && winget install --accept-package-agreements --accept-source-agreements --exact --id john && winget install --accept-package-agreements --accept-source-agreements --exact --id metasploit-framework && winget install --accept-package-agreements --accept-source-agreements --exact --id netcat-traditional && winget install --accept-package-agreements --accept-source-agreements --exact --id nikto && winget install --accept-package-agreements --accept-source-agreements --exact --id nmap && winget install --accept-package-agreements --accept-source-agreements --exact --id proxychains4 && winget install --accept-package-agreements --accept-source-agreements --exact --id responder && winget install --accept-package-agreements --accept-source-agreements --exact --id sqlmap && winget install --accept-package-agreements --accept-source-agreements --exact --id wireshark && winget install --accept-package-agreements --accept-source-agreements --exact --id wpscan"
+}
