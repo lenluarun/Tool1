@@ -8,6 +8,7 @@ import shlex
 import shutil
 import subprocess
 import sys
+import hashlib
 from collections import OrderedDict
 from dataclasses import dataclass
 from datetime import datetime
@@ -588,7 +589,9 @@ class LenluToolsInstaller:
             ("9", "💾 Export plan only", "Save a JSON plan without installing"),
             ("10", "🔄 Update all installed tools", "Update the system and all installed packages"),
             ("11", "🆙 Update LENLU Tools Installer", "Pull the latest version of this script via git"),
-            ("12", "❌ Quit", "Exit the installer"),
+            ("13", "❌ Quit", "Exit the installer"),
+            ("12", "🔒 Modify / Build Secure Executable", "Require password to unlock Developer Options"),
+            ("13", "❌ Quit", "Exit the installer"),
         ]
 
         for index, label, description in items:
@@ -932,25 +935,45 @@ class LenluToolsInstaller:
         self.success(f"Plan exported to {plan_path}")
 
     def handle_update_all_tools(self) -> None:
-        if not Confirm.ask("Proceed with updating all system packages?", default=False):
+        if not Confirm.ask("Proceed with updating all custom tools inside the specific downloads folder?", default=False):
             return
             
-        self.section("Updating all installed tools")
-        if self.backend == "windows":
-            command = "winget upgrade --all --accept-package-agreements --accept-source-agreements"
-            step_name = "Upgrading via winget"
-        else:
-            command = f"{self.linux_prefix()}apt update && {self.linux_prefix()}apt full-upgrade -y"
-            step_name = "Upgrading via apt"
-
-        if HAS_RICH:
-            with self.console.status(f"[bold cyan]{step_name}...[/bold cyan]", spinner="dots"):
-                self.run_os_command(command)
-        else:
-            print(f"{step_name}...")
-            self.run_os_command(command)
+        self.section(f"Updating tools in specific folder: {self.downloads_dir}")
+        updated_count = 0
+        
+        if not self.downloads_dir.exists() or not any(self.downloads_dir.iterdir()):
+            self.warn("No custom tools found in the specific downloads folder to update.")
+            return
             
-        self.success("System update finished.")
+        for tool_dir in self.downloads_dir.iterdir():
+            if tool_dir.is_dir() and (tool_dir / ".git").exists():
+                self.info(f"Updating {tool_dir.name} via git pull...")
+                try:
+                    result = subprocess.run(["git", "pull"], cwd=tool_dir, capture_output=True, text=True, check=True)
+                    if "Already up to date." not in result.stdout:
+                        self.success(f"Updated {tool_dir.name} successfully.")
+                    else:
+                        self.info(f"{tool_dir.name} is already up to date.")
+                    updated_count += 1
+                except Exception as e:
+                    self.warn(f"Failed to update {tool_dir.name}.")
+                    
+        self.success(f"Finished updating {updated_count} specific folder tools.")
+
+    def handle_developer_edit(self) -> None:
+        self.section("Developer Modification & Build Settings")
+        pwd = Prompt.ask("Enter developer password to unlock modification", password=True) if HAS_RICH else input("Password: ")
+        
+        # Hash matches "tool1@lenlu.git"
+        if hashlib.sha256(pwd.encode()).hexdigest() == "f68bdad4ce18114115dd78d0109f4f77b1c3707be4f4b4722d55b7fd3378301f":
+            self.success("Authentication successful! Developer mode unlocked.")
+            self.info("To securely distribute this tool so NO ONE can edit the source code:")
+            print("\n  Run this command exactly to compile into a static, secure executable:")
+            print("  pip install pyinstaller")
+            print("  pyinstaller --onefile --noconsole --icon=NONE lenlu_tools_installer.py")
+            print("\n  (Delete the .py file afterward and only distribute the .exe)")
+        else:
+            self.warn("Access Denied! Incorrect password. Only the author can unlock this tool.")
 
     def handle_update_installer(self) -> None:
         self.section("Updating LENLU Tools Installer")
@@ -981,11 +1004,11 @@ class LenluToolsInstaller:
             if HAS_RICH:
                 choice = Prompt.ask(
                     "Choose an option",
-                    choices=[str(i) for i in range(1, 13)],
+                    choices=[str(i) for i in range(1, 14)],
                     default="1",
                 )
             else:
-                choice = input("Choose an option [1-12]: ").strip() or "1"
+                choice = input("Choose an option [1-13]: ").strip() or "1"
 
             if choice == "1":
                 self.handle_all()
@@ -1021,6 +1044,9 @@ class LenluToolsInstaller:
                 self.handle_update_installer()
                 self.pause()
             elif choice == "12":
+                self.handle_developer_edit()
+                self.pause()
+            elif choice == "13":
                 self.success("Exiting LENLU Tools Installer.")
                 break
             else:
