@@ -37,4 +37,12 @@ python lenlu_tools_installer.py --parrot
 
 ---
 
-<p><img src="brand/lenlu-groups.svg" width="25" height="29" alt="" valign="middle"> <a href="https://lenlu-groups-digital-products.lenlu-arun-9783.chatgpt.site/projects/tool1/">A digital product by Lenlu Groups</a></p>
+<p>
+  <a href="https://lenlu-groups-digital-products.lenlu-arun-9783.chatgpt.site/projects/tool1/">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="brand/lenlu-groups-lockup-mono.svg">
+      <img src="brand/lenlu-groups-lockup.svg" width="160" height="56" alt="">
+    </picture><br>
+    A digital product by Lenlu Groups
+  </a>
+</p>
