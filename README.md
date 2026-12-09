@@ -1,7 +1,5 @@
 # LENLU Tools Installer
 
-<p align="center"><img src="brand/lenlu-groups.svg" width="92" height="106" alt="Lenlu Groups"></p>
-
 A stylish Python terminal installer for Kali Linux and Parrot OS tool packs. It uses Rich to render a clean catalog, writes install plans and logs into the `lenlu_tools` workspace, and can preview or run package installs from a menu-driven interface.
 
 ## What it does
@@ -36,3 +34,7 @@ python lenlu_tools_installer.py --parrot
 - `Install all available tool packs` combines the Kali metapackages from the catalog with any Parrot `parrot-tools*` packages discovered from the apt index.
 - For real installation, run the tool inside Kali, Parrot, or a WSL distro with `apt` access.
 - If no apt-capable shell is available, the tool saves a JSON plan and prints the exact command to run manually.
+
+---
+
+<p><img src="brand/lenlu-groups.svg" width="25" height="29" alt="" valign="middle"> <a href="https://lenlu-groups-digital-products.lenlu-arun-9783.chatgpt.site/projects/tool1/">A digital product by Lenlu Groups</a></p>
